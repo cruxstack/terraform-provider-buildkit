@@ -73,6 +73,12 @@ and this project adheres to
 
 ### Fixed
 
+- `buildkit_artifact` `Read` no longer drops the resource from state when the
+  local artifact is missing or its hash differs from the recorded one. A fresh
+  checkout, such as a CI runner, never has the file, so every plan showed a
+  rebuild and changed every resource that consumes `artifact_path` or
+  `artifact_sha256`. Only a change to the inputs or `triggers` rebuilds now.
+  Import still reads the hash from the file.
 - Auto-discovery of the Docker-engine embedded BuildKit now follows the Docker
   CLI's current context and falls back to the per-user sockets of OrbStack,
   Docker Desktop, Colima and Rancher Desktop. Previously it only tried

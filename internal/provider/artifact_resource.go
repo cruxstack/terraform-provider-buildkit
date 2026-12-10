@@ -120,7 +120,7 @@ func (r *artifactResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"artifact_sha256": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "SHA256 of the produced artifact (file) used for drift detection.",
+				MarkdownDescription: "SHA256 of the artifact as last built.",
 			},
 			"context_digest": schema.StringAttribute{
 				Computed:            true,
@@ -161,17 +161,17 @@ func (r *artifactResource) Read(ctx context.Context, req resource.ReadRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// if the produced artifact no longer exists on disk, drop it from state so
-	// it gets rebuilt on the next apply. if it exists but its content hash has
-	// drifted from what we recorded at build time, drop it as well so the next
-	// plan shows the resource needs to be recreated (this is how an out-of-band
-	// edit or partial write is surfaced as drift).
+	// the file on disk is a local build output, not what this resource tracks:
+	// a fresh checkout (such as a CI runner) has none, and another stack built
+	// from the same directory overwrites it. state records the last build, and
+	// only a change to its inputs or triggers rebuilds it.
 	p := state.ArtifactPath.ValueString()
-	if p == "" {
+	if state.ArtifactSHA256.ValueString() != "" || p == "" {
 		resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 		return
 	}
 
+	// an import has no recorded hash yet; take it from the file
 	info, err := os.Stat(p)
 	if err != nil {
 		resp.State.RemoveResource(ctx)
@@ -185,13 +185,6 @@ func (r *artifactResource) Read(ctx context.Context, req resource.ReadRequest, r
 	}
 	if err != nil {
 		resp.Diagnostics.AddError("hashing artifact during read", err.Error())
-		return
-	}
-
-	recorded := state.ArtifactSHA256.ValueString()
-	if recorded != "" && recorded != sum {
-		// content drifted from what we built; force a rebuild on next apply.
-		resp.State.RemoveResource(ctx)
 		return
 	}
 

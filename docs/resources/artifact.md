@@ -70,7 +70,7 @@ resource "aws_lambda_function" "this" {
 ### Read-Only
 
 - `artifact_path` (String) Absolute host path of the produced artifact.
-- `artifact_sha256` (String) SHA256 of the produced artifact (file) used for drift detection.
+- `artifact_sha256` (String) SHA256 of the artifact as last built.
 - `context_digest` (String) Dockerignore-aware sha256 of the build context at build time.
 - `id` (String) Synthetic resource id (equals artifact_sha256).
 
