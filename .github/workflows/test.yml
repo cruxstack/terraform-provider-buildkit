@@ -105,10 +105,11 @@ jobs:
           cache: true
 
       - name: govulncheck
-        # Two findings come from github.com/docker/docker (GO-2026-4887,
-        # GO-2026-4883). They are daemon-side AuthZ/plugin-privilege issues that
-        # have NO fixed version in the docker/docker module (the fix only exists
-        # in github.com/moby/moby/v2, a different module path), and this provider
+        # Three findings come from github.com/docker/docker (GO-2026-4887,
+        # GO-2026-4883, GO-2026-7067). They are daemon-side AuthZ, plugin
+        # privilege and Swarm overlay network issues that have NO fixed version
+        # in the docker/docker module (the fix only exists in
+        # github.com/moby/moby/v2, a different module path), and this provider
         # only uses the docker client for daemon discovery, not the affected
         # server code paths. They are filtered here until the upstream module
         # path migration is available.

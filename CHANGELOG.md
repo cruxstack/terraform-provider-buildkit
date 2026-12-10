@@ -94,6 +94,10 @@ and this project adheres to
   `in-toto/in-toto-golang` v0.11.0.
 - `scripts/govulncheck.sh` now fails only on findings with a call trace, as
   documented, rather than on every advisory in a required module.
+- Built with Go 1.26.12 and bumped `golang.org/x/net` to v0.64.0,
+  OpenTelemetry to v1.47.0 and `klauspost/compress` to v1.20.2 for advisories
+  published since. GO-2026-7067 (`docker/docker`, Swarm overlay networks) is
+  allowlisted: it is daemon-side and has no fixed version in that module path.
 
 ### Notes
 

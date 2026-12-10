@@ -10,6 +10,10 @@
 #   GO-2026-4883 - docker/docker plugin privilege validation off-by-one
 #                  (daemon-side; no fixed version in the docker/docker module
 #                  path).
+#   GO-2026-7067 - Swarm encrypted overlay network frame injection
+#                  (daemon-side; no fixed version in the docker/docker module
+#                  path; the advisory lists no symbols, so every import of the
+#                  module matches).
 #
 # This provider only uses github.com/docker/docker/client for daemon discovery
 # and never exercises the affected server code paths. The upstream fixes live in
@@ -22,6 +26,7 @@ set -euo pipefail
 ALLOWLIST=(
   "GO-2026-4887"
   "GO-2026-4883"
+  "GO-2026-7067"
 )
 
 GOTOOLCHAIN="${GOTOOLCHAIN:-local}"
