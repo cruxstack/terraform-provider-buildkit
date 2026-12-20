@@ -1,49 +1,19 @@
 # terraform-provider-buildkit
 
-A Terraform / OpenTofu provider that builds container images and filesystem
-artifacts from a Dockerfile using [BuildKit](https://github.com/moby/buildkit)
-directly over its gRPC API — **without** driving the Docker CLI, the Docker
-daemon as a build mechanism, or `local-exec`.
-
-It speaks to a local or remote `buildkitd`, can auto-discover the BuildKit
-embedded in OrbStack / Docker Desktop / Colima, and can optionally supervise an
-embedded rootless `buildkitd` on Linux.
+A Terraform and OpenTofu provider that builds container images and file
+artifacts from a Dockerfile with [BuildKit](https://github.com/moby/buildkit)
+over its gRPC API, without the Docker CLI, the Docker daemon as a builder, or
+`local-exec`.
 
 ## Features
 
-- **`buildkit_image`** — build and push multi-platform images to one or more
-  registries in a single build. Build args, labels, build secrets, SSH agent
-  forwarding, registry/local/gha cache import & export, and SBOM + provenance
-  attestations.
-- **`buildkit_artifact`** — build a Dockerfile and extract a file (as a zip) or
-  a directory tree from the built stage onto the host filesystem. Ideal for
-  producing deployment packages (e.g. AWS Lambda zips) with no `docker cp` and
-  no `local-exec`.
-- **`buildkit_context`** — dockerignore-aware SHA256 of a build context, for use
-  as a stable, plan-time idempotency key.
-- **`buildkit_registry_image`** / **`buildkit_images`** — resolve or query
-  images already in a registry.
-- **Endpoint discovery** — explicit address, `BUILDKIT_HOST`, the Docker-engine
-  embedded BuildKit `/grpc`, local sockets, or an embedded rootless buildkitd.
-- **Registry auth** — explicit `registry_auth` blocks and/or the host Docker
-  config (`~/.docker/config.json`) with credential helpers.
-- Built on the Terraform Plugin Framework (protocol 6); works with Terraform and
-  OpenTofu.
-
-## How it compares
-
-| Capability                               | this provider | `RutledgePaulV/buildkit` | `kreuzwerker/docker` |
-| ---------------------------------------- | :-----------: | :----------------------: | :------------------: |
-| Build + push images via BuildKit         |      yes      |           yes            |      via daemon      |
-| Multi-platform images                    |      yes      |           yes            |       limited        |
-| Build secrets / SSH forwarding           |      yes      |           yes            |       limited        |
-| SBOM / provenance attestations           |      yes      |            no            |          no          |
-| Cache import/export (registry/local/gha) |      yes      |            no            |       limited        |
-| Extract a file/dir artifact to the host  |      yes      |            no            |          no          |
-| Endpoint auto-discovery                  |      yes      |            no            |         n/a          |
-| Embedded rootless buildkitd (Linux)      |      yes      |            no            |          no          |
-| Docker config.json + credential helpers  |      yes      |            no            |         yes          |
-| Plugin Framework (protocol 6)            |      yes      |        SDKv2 (5)         |      SDKv2 (5)       |
+- Builds and pushes multi-platform images to several registries in one build
+- Extracts a file or directory from a build stage, such as a Lambda zip
+- Build secrets, SSH forwarding, cache import and export, SBOM and provenance
+- A dockerignore-aware context hash for stable, plan-time rebuild triggers
+- Finds BuildKit in Docker Desktop, OrbStack, Colima or a local socket
+- Registry credentials from the provider or `~/.docker/config.json` helpers
+- Looks up images already in a registry
 
 ## Install
 
@@ -52,13 +22,16 @@ terraform {
   required_providers {
     buildkit = {
       source  = "cruxstack/buildkit"
-      version = "~> 1.0"
+      version = "~> 0.0"
     }
   }
 }
 
 provider "buildkit" {}
 ```
+
+Works with Terraform and OpenTofu. Builds need a reachable `buildkitd`; see
+[Choosing a BuildKit endpoint](#choosing-a-buildkit-endpoint).
 
 ## Quickstart
 
@@ -105,7 +78,7 @@ The two resources differ on `terraform destroy`:
 - `buildkit_artifact` **removes the produced file/directory** from the host on
   destroy.
 
-## Choosing a BuildKit endpoint
+### Choosing a BuildKit endpoint
 
 A Linux container runtime is required to execute a Dockerfile's `RUN` steps, so
 the provider needs a `buildkitd` to talk to. It is resolved in this order:
@@ -132,7 +105,7 @@ Set `buildkit_autodiscover = false` to require an explicit address /
 > `image` exporter; use it for `buildkit_artifact` and local builds, and a
 > standalone daemon for pushing.
 
-## Registry authentication
+### Registry authentication
 
 ```hcl
 provider "buildkit" {
@@ -150,23 +123,43 @@ provider "buildkit" {
 
 ## Documentation
 
-Generated documentation lives under [`docs/`](./docs) and on the Terraform and
-OpenTofu registries:
+The [registry docs](https://registry.terraform.io/providers/cruxstack/buildkit/latest/docs) cover the provider and each
+resource and data source:
 
 - Resources: `buildkit_image`, `buildkit_artifact`
 - Data sources: `buildkit_context`, `buildkit_registry_image`, `buildkit_images`
 
 ## Development
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). Common tasks:
+Requires Go (version in `go.mod`), `golangci-lint` v2, and a BuildKit endpoint
+for acceptance tests. On macOS, a running OrbStack, Docker Desktop or Colima is
+found automatically. On Linux or in CI, start a standalone daemon:
 
 ```sh
-make build     # build the provider
+docker run -d --name buildkitd --privileged -p 1234:1234 \
+  moby/buildkit:v0.29.0 --addr tcp://0.0.0.0:1234
+export BUILDKIT_HOST=tcp://127.0.0.1:1234
+```
+
+```sh
+make build     # build the provider binary
+make fmt       # gofmt -s -w .
+make vet       # go vet ./...
+make lint      # golangci-lint run
 make test      # unit tests
-make testacc   # acceptance tests (TF_ACC=1 + a BuildKit endpoint)
-make docs      # regenerate docs/
+make testacc   # acceptance tests (TF_ACC=1 and a BuildKit endpoint)
+make docs      # regenerate docs/ with tfplugindocs
+```
+
+To try a local build:
+
+```sh
+go build -o terraform-provider-buildkit .
+sed "s#DEV_OVERRIDE_DIR#$PWD#" dev.tfrc > /tmp/buildkit-dev.tfrc
+export TF_CLI_CONFIG_FILE=/tmp/buildkit-dev.tfrc
+cd examples/local && terraform apply -auto-approve
 ```
 
 ## License
 
-[MPL-2.0](./LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).

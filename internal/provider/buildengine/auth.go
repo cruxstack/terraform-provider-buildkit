@@ -1,5 +1,5 @@
-// Copyright (c) Cruxstack
-// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) CruxStack
+// SPDX-License-Identifier: Apache-2.0
 
 // Package buildengine contains the shared BuildKit solve logic used by all
 // resources and data sources in the provider.
