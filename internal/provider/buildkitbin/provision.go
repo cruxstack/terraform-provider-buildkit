@@ -1,5 +1,5 @@
-// Copyright (c) Cruxstack
-// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) CruxStack
+// SPDX-License-Identifier: Apache-2.0
 
 // Package buildkitbin provisions the BuildKit binaries (buildkitd, the bundled
 // buildkit-runc, and rootlesskit) needed to run an embedded BuildKit daemon on
